@@ -23,6 +23,7 @@ canvas{width:240px;height:240px;filter:drop-shadow(0 0 8px var(--glow))}
 .m{max-width:88%;padding:8px 12px;border-radius:2px;border:1px solid var(--line);border-left:3px solid var(--gold);background:var(--panel);white-space:pre-wrap}
 .m.u{align-self:flex-end;border-left:1px solid var(--line);border-right:3px solid var(--gold);color:var(--dim)}
 .m.e{color:#d9534f;border-color:#d9534f}
+.lnk{align-self:flex-start;color:var(--gold);border:1px solid var(--gold);padding:8px 14px;border-radius:2px;text-decoration:none;box-shadow:0 0 10px var(--glow)}
 form{display:flex;gap:8px;padding:10px 16px}
 #txt{flex:1;min-width:0;background:var(--panel);border:1px solid var(--gold);border-radius:2px;padding:10px 12px;caret-color:var(--gold)}
 #mic{width:48px;height:48px;border-radius:50%;border:2px solid var(--gold);background:none;cursor:pointer;font-size:20px;box-shadow:0 0 12px var(--glow)}
@@ -76,6 +77,7 @@ const PERSONAS={
 function sysPrompt(){
  return PERSONAS[persona]+(uname?` ব্যবহারকারীর নাম ${uname}।`:'')+
  ' ব্যবহারকারী যে ভাষায় বলে সেই ভাষায় উত্তর দাও (বাংলা হলে বাংলায়)। উত্তর ছোট রাখো, ১-৩ বাক্য, কারণ উত্তরটা জোরে পড়ে শোনানো হবে। মার্কডাউন বা ইমোজি ব্যবহার করো না।'+
+ ' ফোনে ম্যাপ, ইউটিউব, কল, WhatsApp, সার্চ বা অ্যাপ খোলার অনুরোধ হলে টুল ব্যবহার করো, তারপর ছোট করে বলো যে নিচের বোতামে ট্যাপ করলে খুলবে।'+
  ' ব্যবহারকারীর স্থায়ী কোনো তথ্য জানলে (নাম, পছন্দ, লক্ষ্য) উত্তরের একদম শেষে [[MEM: সংক্ষিপ্ত তথ্য]] যোগ করো।'+
  (mem.length?'\nতুমি যা মনে রেখেছ:\n- '+mem.join('\n- '):'');
 }
@@ -83,23 +85,66 @@ function sysPrompt(){
 function add(text,cls){const d=document.createElement('div');d.className='m '+(cls||'');d.textContent=text;$('log').appendChild(d);$('log').scrollTop=1e9}
 function setState(s,msg){state=s;$('status').textContent=msg||{idle:'মাইক চেপে কথা বলো',listen:'শুনছি...',think:'ভাবছি...',speak:'বলছি...'}[s];$('mic').classList.toggle('on',s==='listen')}
 
+const TOOLS=[
+{name:'open_maps',description:'Google Maps-এ জায়গা খোঁজা বা রুট দেখানো',parameters:{type:'object',properties:{query:{type:'string',description:'জায়গার নাম বা ঠিকানা'},directions:{type:'boolean',description:'রুট চাইলে true'}},required:['query']}},
+{name:'open_youtube',description:'YouTube-এ ভিডিও বা গান খোঁজা',parameters:{type:'object',properties:{query:{type:'string'}},required:['query']}},
+{name:'web_search',description:'Google-এ সার্চ করা',parameters:{type:'object',properties:{query:{type:'string'}},required:['query']}},
+{name:'whatsapp',description:'WhatsApp-এ মেসেজ লেখা',parameters:{type:'object',properties:{phone:{type:'string',description:'দেশের কোডসহ নম্বর, না জানলে ফাঁকা'},text:{type:'string'}},required:['text']}},
+{name:'call',description:'ফোন কল করা',parameters:{type:'object',properties:{phone:{type:'string'}},required:['phone']}},
+{name:'open_app',description:'অ্যাপ বা সাইট খোলা',parameters:{type:'object',properties:{app:{type:'string',description:'youtube, facebook, instagram, gmail, whatsapp, telegram, tiktok, maps'}},required:['app']}}
+];
+const APPS={youtube:'https://www.youtube.com',facebook:'https://www.facebook.com',instagram:'https://www.instagram.com',gmail:'https://mail.google.com',whatsapp:'https://wa.me/',telegram:'https://t.me/',tiktok:'https://www.tiktok.com',maps:'https://www.google.com/maps'};
+
+function link(label,url){
+ const a=document.createElement('a');a.className='lnk';a.href=url;a.target='_blank';a.rel='noopener';a.textContent='▶ '+label;
+ $('log').appendChild(a);$('log').scrollTop=1e9;
+ try{window.open(url,'_blank')}catch(e){}
+}
+function runTool(n,a){
+ const q=encodeURIComponent(a.query||'');
+ if(n==='open_maps')link('Google Maps: '+(a.query||''),a.directions?'https://www.google.com/maps/dir/?api=1&destination='+q:'https://www.google.com/maps/search/?api=1&query='+q);
+ else if(n==='open_youtube')link('YouTube: '+(a.query||''),'https://www.youtube.com/results?search_query='+q);
+ else if(n==='web_search')link('Google: '+(a.query||''),'https://www.google.com/search?q='+q);
+ else if(n==='whatsapp')link('WhatsApp খোলো','https://wa.me/'+(a.phone||'').replace(/[^\d]/g,'')+'?text='+encodeURIComponent(a.text||''));
+ else if(n==='call')link('কল: '+(a.phone||''),'tel:'+(a.phone||'').replace(/[^\d+]/g,''));
+ else if(n==='open_app'){const u=APPS[(a.app||'').toLowerCase()];if(!u)return'অজানা অ্যাপ';link(a.app+' খোলো',u)}
+ else return'অজানা টুল';
+ return'চ্যাটে ট্যাপ করার বোতাম দেখানো হয়েছে';
+}
+function trim(){
+ history=history.slice(-20);
+ while(history.length&&!(history[0].role==='user'&&history[0].parts.some(p=>p.text)))history.shift();
+}
+async function call(){
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
+  method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+  body:JSON.stringify({systemInstruction:{parts:[{text:sysPrompt()}]},tools:[{functionDeclarations:TOOLS}],contents:history})
+ });
+ const j=await r.json();
+ if(!r.ok)throw new Error(j.error&&j.error.message||('HTTP '+r.status));
+ const c=j.candidates&&j.candidates[0]&&j.candidates[0].content;
+ if(!c||!c.parts)throw new Error('কোনো উত্তর আসেনি');
+ return c;
+}
 async function ask(text){
  if(!key){add('আগে সেটিংসে Gemini API key দাও।','e');$('dlg').showModal();return}
- add(text,'u');history.push({role:'user',parts:[{text}]});history=history.slice(-16);
+ add(text,'u');
+ const base=history.length;
+ history.push({role:'user',parts:[{text}]});trim();
  setState('think');
  try{
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
-   method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-   body:JSON.stringify({systemInstruction:{parts:[{text:sysPrompt()}]},contents:history})
-  });
-  const j=await r.json();
-  if(!r.ok)throw new Error(j.error&&j.error.message||('HTTP '+r.status));
-  let out=(j.candidates&&j.candidates[0]&&j.candidates[0].content.parts.map(p=>p.text||'').join(''))||'';
+  let c=await call(),n=0;
+  while(c.parts.some(p=>p.functionCall)&&n++<3){
+   history.push(c);
+   history.push({role:'user',parts:c.parts.filter(p=>p.functionCall).map(p=>({functionResponse:{name:p.functionCall.name,response:{result:runTool(p.functionCall.name,p.functionCall.args||{})}}}))});
+   c=await call();
+  }
+  let out=c.parts.map(p=>p.text||'').join('');
   out=out.replace(/\[\[MEM:\s*([^\]]+)\]\]/g,(m,t)=>{t=t.trim();if(t&&!mem.includes(t)){mem.push(t);mem=mem.slice(-30);store.set('mem',mem)}return''}).trim();
   if(!out)throw new Error('কোনো উত্তর আসেনি');
   history.push({role:'model',parts:[{text:out}]});
   add(out);speak(out);
- }catch(e){history.pop();add('ত্রুটি: '+e.message,'e');setState('idle')}
+ }catch(e){history.length=Math.min(history.length,base+1);history.pop();add('ত্রুটি: '+e.message,'e');setState('idle')}
 }
 
 function speak(t){
