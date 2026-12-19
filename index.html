@@ -6,36 +6,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0c10">
 <style>
-:root{--bg:#0a0c10;--ink:#e9e4d6;--dim:#8d8a80;--gold:#e8b84a;--line:#252a33;--panel:#12151b}
-@media (prefers-color-scheme: light){:root{--bg:#f3f0e8;--ink:#1c1b18;--dim:#6b685f;--gold:#a8740a;--line:#d8d3c4;--panel:#fbf9f3}}
+:root{--bg:#02070d;--ink:#cdf3ff;--dim:#5f93a8;--gold:#19d3ff;--line:#0f3a4d;--panel:#04141f;--glow:rgba(25,211,255,.4)}
+:root[data-theme=green]{--bg:#010a04;--ink:#c8ffd9;--dim:#4f9a66;--gold:#2bff7a;--line:#0c3d1d;--panel:#031409;--glow:rgba(43,255,122,.4)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Noto Sans Bengali",sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
-header b{font-size:18px;letter-spacing:.04em}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 ui-monospace,Menlo,Consolas,"Noto Sans Bengali",monospace;background-image:linear-gradient(color-mix(in srgb,var(--line) 45%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--line) 45%,transparent) 1px,transparent 1px);background-size:32px 32px;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--gold);box-shadow:0 1px 14px var(--glow)}
+#clk{color:var(--dim);font-size:13px;letter-spacing:.1em}
+header b{font-size:18px;letter-spacing:.3em;color:var(--gold);text-shadow:0 0 10px var(--glow)}
 button,select,input{font:inherit;color:inherit}
-.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:6px 12px;cursor:pointer}
+.ghost{background:none;border:1px solid var(--gold);color:var(--gold);border-radius:2px;padding:6px 12px;cursor:pointer}
 #orbwrap{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;padding:4px 0}
-canvas{width:200px;height:200px}
-#status{color:var(--dim);font-size:14px;min-height:21px}
+canvas{width:240px;height:240px;filter:drop-shadow(0 0 8px var(--glow))}
+#status{color:var(--gold);font-size:14px;letter-spacing:.08em;min-height:21px}
 #log{flex:1;overflow-y:auto;padding:8px 16px;display:flex;flex-direction:column;gap:8px}
-.m{max-width:85%;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);white-space:pre-wrap}
-.m.u{align-self:flex-end;border-color:var(--gold)}
+.m{max-width:88%;padding:8px 12px;border-radius:2px;border:1px solid var(--line);border-left:3px solid var(--gold);background:var(--panel);white-space:pre-wrap}
+.m.u{align-self:flex-end;border-left:1px solid var(--line);border-right:3px solid var(--gold);color:var(--dim)}
 .m.e{color:#d9534f;border-color:#d9534f}
 form{display:flex;gap:8px;padding:10px 16px}
-#txt{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-#mic{width:48px;height:48px;border-radius:50%;border:2px solid var(--gold);background:none;cursor:pointer;font-size:20px}
-#mic.on{background:var(--gold);color:#000}
-dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(92vw,420px)}
+#txt{flex:1;min-width:0;background:var(--panel);border:1px solid var(--gold);border-radius:2px;padding:10px 12px;caret-color:var(--gold)}
+#mic{width:48px;height:48px;border-radius:50%;border:2px solid var(--gold);background:none;cursor:pointer;font-size:20px;box-shadow:0 0 12px var(--glow)}
+#mic.on{background:var(--gold);color:#000;box-shadow:0 0 22px var(--gold)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--gold);border-radius:2px;box-shadow:0 0 24px var(--glow);width:min(92vw,420px)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 label{display:block;margin:10px 0 4px;color:var(--dim);font-size:14px}
-dialog input,dialog select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+dialog input,dialog select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:2px;padding:8px}
 .row{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
 #mem{font-size:13px;color:var(--dim);max-height:90px;overflow:auto;white-space:pre-wrap}
 </style>
 </head>
 <body>
-<header><b>Nova</b><button class="ghost" id="setBtn" type="button">সেটিংস</button></header>
+<header><b>NOVA</b><span id="clk"></span><button class="ghost" id="setBtn" type="button">সেটিংস</button></header>
 <div id="orbwrap"><canvas id="orb" width="400" height="400"></canvas><div id="status">মাইক চেপে কথা বলো</div></div>
 <div id="log"></div>
 <form id="f"><input id="txt" placeholder="অথবা এখানে লেখো" autocomplete="off"><button id="mic" type="button" aria-label="মাইক">🎤</button></form>
@@ -43,6 +44,10 @@ dialog input,dialog select{width:100%;background:var(--bg);border:1px solid var(
 <dialog id="dlg">
 <label for="key">Gemini API key</label>
 <input id="key" type="password" autocomplete="off" placeholder="AIza...">
+<label for="model">মডেলের নাম</label>
+<input id="model" autocomplete="off" placeholder="gemini-3.5-flash-lite">
+<label for="theme">রঙ</label>
+<select id="theme"><option value="blue">নীল (জারভিস)</option><option value="green">সবুজ (হ্যাকার)</option></select>
 <label for="persona">ব্যক্তিত্ব</label>
 <select id="persona">
 <option value="jarvis">জারভিস: স্মার্ট ও ভদ্র সহকারী</option>
@@ -61,7 +66,7 @@ const store={
  get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-let key=store.get('key',''),persona=store.get('persona','jarvis'),uname=store.get('uname',''),mem=store.get('mem',[]);
+let theme=store.get('theme','blue'),model=store.get('model','gemini-3.5-flash-lite'),key=store.get('key',''),persona=store.get('persona','jarvis'),uname=store.get('uname',''),mem=store.get('mem',[]);
 let history=[],state='idle',talkMode=false,rec=null;
 
 const PERSONAS={
@@ -83,7 +88,7 @@ async function ask(text){
  add(text,'u');history.push({role:'user',parts:[{text}]});history=history.slice(-16);
  setState('think');
  try{
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',{
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
    body:JSON.stringify({systemInstruction:{parts:[{text:sysPrompt()}]},contents:history})
   });
@@ -130,11 +135,13 @@ $('mic').onclick=()=>{
 };
 $('f').onsubmit=e=>{e.preventDefault();const t=$('txt').value.trim();if(t){$('txt').value='';ask(t)}};
 
-$('setBtn').onclick=()=>{$('key').value=key;$('persona').value=persona;$('uname').value=uname;$('mem').textContent=mem.length?mem.join('\n'):'এখনো কিছু নেই';$('dlg').showModal()};
-$('save').onclick=()=>{key=$('key').value.trim();persona=$('persona').value;uname=$('uname').value.trim();store.set('key',key);store.set('persona',persona);store.set('uname',uname);$('dlg').close()};
+$('setBtn').onclick=()=>{$('key').value=key;$('theme').value=theme;$('model').value=model;$('persona').value=persona;$('uname').value=uname;$('mem').textContent=mem.length?mem.join('\n'):'এখনো কিছু নেই';$('dlg').showModal()};
+$('save').onclick=()=>{key=$('key').value.trim();theme=$('theme').value;store.set('theme',theme);document.documentElement.dataset.theme=theme;model=$('model').value.trim()||'gemini-3.5-flash-lite';store.set('model',model);persona=$('persona').value;uname=$('uname').value.trim();store.set('key',key);store.set('persona',persona);store.set('uname',uname);$('dlg').close()};
 $('clr').onclick=()=>{mem=[];store.set('mem',mem);$('mem').textContent='এখনো কিছু নেই'};
 if(!key)setTimeout(()=>$('setBtn').click(),300);
 
+document.documentElement.dataset.theme=theme;
+const tick=()=>{$('clk').textContent=new Date().toLocaleTimeString('en-GB')};tick();setInterval(tick,1000);
 // orb
 const cv=$('orb'),cx=cv.getContext('2d');
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -153,7 +160,17 @@ function frame(t){
   }
   cx.closePath();cx.strokeStyle=gold;cx.globalAlpha=.9-i*.17;cx.lineWidth=2;cx.stroke();
  }
- cx.globalAlpha=1;requestAnimationFrame(frame);
+ cx.save();cx.translate(c,c);
+const rot=still?0:t/(state==='think'?500:3000);
+cx.strokeStyle=gold;cx.lineWidth=1;cx.globalAlpha=.5;
+for(let k=0;k<60;k++){const a=k/60*Math.PI*2,l=k%5?5:12;cx.beginPath();cx.moveTo(Math.cos(a)*(170-l),Math.sin(a)*(170-l));cx.lineTo(Math.cos(a)*170,Math.sin(a)*170);cx.stroke()}
+cx.lineWidth=3;cx.globalAlpha=.9;
+for(let k=0;k<3;k++){cx.beginPath();cx.arc(0,0,185,rot+k*2.09,rot+k*2.09+.9);cx.stroke()}
+cx.lineWidth=1;cx.globalAlpha=.35;cx.beginPath();cx.arc(0,0,150,-rot*1.5,-rot*1.5+Math.PI);cx.stroke();
+const g=cx.createRadialGradient(0,0,0,0,0,70);g.addColorStop(0,gold);g.addColorStop(1,'transparent');
+cx.globalAlpha=state==='speak'?.35:.15;cx.fillStyle=g;cx.beginPath();cx.arc(0,0,70,0,7);cx.fill();
+cx.restore();
+cx.globalAlpha=1;requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 if('speechSynthesis' in window)speechSynthesis.getVoices();
